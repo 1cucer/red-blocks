@@ -1,0 +1,6 @@
+<resources>
+    <color name="ground">#1A110E</color>
+    <style name="Theme.RedBlocks" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+    </style>
+</resources>

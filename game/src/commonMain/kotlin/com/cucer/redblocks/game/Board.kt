@@ -36,7 +36,7 @@ class Board private constructor(private val rows: List<List<Kind?>>) {
 
         /** Reads the lowest rows of a board from text. The last line is the floor; "." is empty. */
         fun parse(text: String): Board {
-            val lines = text.trimIndent().lines()
+            val lines = text.trimIndent().trim().lines()
             val read = lines.map { line ->
                 require(line.length == WIDTH) { "A row needs $WIDTH characters: '$line'" }
                 line.map { c -> if (c == '.') null else Kind.valueOf(c.toString()) }

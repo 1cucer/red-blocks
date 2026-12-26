@@ -12,6 +12,8 @@ data class GameState(
     val canHold: Boolean = true,
     val score: Int = 0,
     val lines: Int = 0,
+    /** Rows removed by the last piece that settled, as they were before removal. */
+    val cleared: List<Int> = emptyList(),
     val phase: Phase = Phase.Playing,
 ) {
     val level: Int get() = lines / LINES_PER_LEVEL + 1
@@ -127,11 +129,12 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
     private fun settle() {
         val now = state
         val placed = now.board.place(now.piece)
-        val cleared = placed.fullRows().size
+        val cleared = placed.fullRows()
         state = now.copy(
             board = placed.clearFullRows(),
-            score = now.score + LINE_SCORES[cleared] * now.level,
-            lines = now.lines + cleared,
+            score = now.score + LINE_SCORES[cleared.size] * now.level,
+            lines = now.lines + cleared.size,
+            cleared = cleared,
             canHold = true,
         )
         if (now.piece.cells.all { it.row < Board.HIDDEN }) {
