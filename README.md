@@ -52,4 +52,4 @@ The title font is Italiana, under the [SIL Open Font License](licenses/Italiana-
 
 ## The family
 
-Red Blocks comes from the house of [CUCER](https://github.com/1cucer), like [Cucer Bank](https://github.com/1cucer/cucer-bank) and [Cucer Intelligence](https://github.com/1cucer/cucer-intelligence).
+Red Blocks comes from the house of [CUCER](https://github.com/1cucer), like [Cucer Bank](https://github.com/1cucer/cucer-bank), a demo that shows what a payment does to your next months ([download](https://github.com/1cucer/cucer-bank/releases/latest)), and [Cucer Intelligence](https://github.com/1cucer/cucer-intelligence).
