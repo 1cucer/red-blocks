@@ -40,7 +40,7 @@ One Kotlin codebase, built with Compose Multiplatform for Android, iOS, desktop 
 
 A row of the board is one number with a bit for each filled column, so "does this piece fit?" compares a few numbers and allocates nothing.
 
-| On an M5 Mac | Before | Now |
+| On an M5 Pro Mac | Before | Now |
 | :-- | --: | --: |
 | One move in a full game | 797 ns | 95 ns |
 
