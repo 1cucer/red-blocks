@@ -19,12 +19,7 @@ data class GameState(
     val level: Int get() = lines / LINES_PER_LEVEL + 1
 
     /** Where the piece would land if dropped now. */
-    val ghost: Piece
-        get() {
-            var landing = piece
-            while (board.fits(landing.moved(rows = 1))) landing = landing.moved(rows = 1)
-            return landing
-        }
+    val ghost: Piece get() = piece.copy(row = board.landingRow(piece))
 
     companion object {
         const val LINES_PER_LEVEL = 10
@@ -41,6 +36,9 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
     private var fallTime = 0L
     private var groundTime = 0L
     private var groundMoves = 0
+
+    /** The lowest row the piece has reached. Only a new low earns a fresh delay. */
+    private var lowestRow = 0
 
     var state: GameState = GameState(board, Piece.spawn(draw()), upcoming())
         private set
@@ -104,13 +102,21 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
         }
     }
 
-    private fun onGround() = !state.board.fits(state.piece.moved(rows = 1))
+    private fun onGround(): Boolean {
+        val piece = state.piece
+        return !state.board.fits(piece.kind, piece.turn, piece.row + 1, piece.col)
+    }
 
     private fun fall(): Boolean {
         val lower = state.piece.moved(rows = 1)
         if (!state.board.fits(lower)) return false
         state = state.copy(piece = lower)
-        groundTime = 0
+        // A turn can lift the piece. Falling back to where it was is not progress,
+        // or a player could spin a piece on the floor for ever.
+        if (lower.row > lowestRow) {
+            lowestRow = lower.row
+            groundTime = 0
+        }
         return true
     }
 
@@ -149,6 +155,7 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
         groundTime = 0
         groundMoves = 0
         val piece = Piece.spawn(kind)
+        lowestRow = piece.row
         val fits = state.board.fits(piece)
         state = state.copy(piece = piece, next = upcoming(), phase = if (fits) state.phase else Phase.Over)
     }

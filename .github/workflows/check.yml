@@ -1,0 +1,26 @@
+name: Check
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # Two jobs side by side: the tests answer first, the web build proves the shared code compiles for the browser.
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Tests, tasks: ":game:jvmTest :app:jvmTest" }
+          - { name: Web, tasks: ":app:wasmJsBrowserDistribution" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew ${{ matrix.tasks }}

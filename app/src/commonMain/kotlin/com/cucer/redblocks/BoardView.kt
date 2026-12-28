@@ -4,8 +4,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -35,34 +37,41 @@ fun BoardView(state: GameState, modifier: Modifier = Modifier) {
     val progress = (state.lines % GameState.LINES_PER_LEVEL) / GameState.LINES_PER_LEVEL.toFloat()
     val sun by animateFloatAsState(progress, tween(900))
 
-    Canvas(modifier) {
-        val cell = size.width / Board.WIDTH
-        val top = size.height - cell * Board.VISIBLE
+    // Read while drawing, so the outline below is built once for each size and not once for each move.
+    val current by rememberUpdatedState(state)
+    Spacer(modifier.drawWithCache {
         val door = doorway(size)
-        drawPath(door, Palette.Door)
-        clipPath(door) {
-            val radius = size.width * .36f
-            drawCircle(
-                Palette.Red.copy(alpha = .32f), radius,
-                Offset(size.width / 2, size.height * (.72f - .4f * sun)),
-            )
-            for (col in 1 until Board.WIDTH) {
-                drawLine(Palette.Edge.copy(alpha = .22f), Offset(col * cell, top), Offset(col * cell, size.height))
-            }
-            state.ghost.cells.forEach { ghost(it.row, it.col, cell, top, Palette.of(state.piece.kind)) }
-            for (row in 0 until Board.HEIGHT) for (col in 0 until Board.WIDTH) {
-                state.board[row, col]?.let { block(row, col, cell, top, Palette.of(it)) }
-            }
-            state.piece.cells.forEach { block(it.row, it.col, cell, top, Palette.of(state.piece.kind)) }
-            if (flash.value > 0f) state.cleared.forEach { row ->
-                drawRect(
-                    Palette.Ink.copy(alpha = flash.value * .85f),
-                    Offset(0f, top + (row - Board.HIDDEN) * cell), Size(size.width, cell),
-                )
-            }
+        onDrawBehind { drawBoard(current, door, sun, flash.value) }
+    })
+}
+
+private fun DrawScope.drawBoard(state: GameState, door: Path, sun: Float, flash: Float) {
+    val cell = size.width / Board.WIDTH
+    val top = size.height - cell * Board.VISIBLE
+    val shape = state.piece.kind
+    drawPath(door, Palette.Door)
+    clipPath(door) {
+        val radius = size.width * .36f
+        drawCircle(
+            Palette.Red.copy(alpha = .32f), radius,
+            Offset(size.width / 2, size.height * (.72f - .4f * sun)),
+        )
+        for (col in 1 until Board.WIDTH) {
+            drawLine(Palette.Edge.copy(alpha = .22f), Offset(col * cell, top), Offset(col * cell, size.height))
         }
-        drawPath(door, Palette.Edge, style = Stroke(cell * .07f))
+        state.ghost.cells.forEach { ghost(it.row, it.col, cell, top, Palette.of(shape)) }
+        for (row in 0 until Board.HEIGHT) for (col in 0 until Board.WIDTH) {
+            state.board[row, col]?.let { block(row, col, cell, top, Palette.of(it)) }
+        }
+        state.piece.cells.forEach { block(it.row, it.col, cell, top, Palette.of(shape)) }
+        if (flash > 0f) state.cleared.forEach { row ->
+            drawRect(
+                Palette.Ink.copy(alpha = flash * .85f),
+                Offset(0f, top + (row - Board.HIDDEN) * cell), Size(size.width, cell),
+            )
+        }
     }
+    drawPath(door, Palette.Edge, style = Stroke(cell * .07f))
 }
 
 /** A single piece, centred, for the "next" and "hold" boxes. */

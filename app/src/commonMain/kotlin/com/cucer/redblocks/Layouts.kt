@@ -17,6 +17,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -92,13 +94,16 @@ fun TallLayout(session: Session) {
     }
 }
 
+/** Milliseconds a finger may rest before it lifts and still count as a flick. */
+private const val FLICK_PAUSE = 100L
+
 /** The board with its touch gestures: drag to move, tap to turn, flick down to drop. */
 @Composable
 private fun Playfield(session: Session, modifier: Modifier) {
     Box(modifier.aspectRatio(1 / DOOR_RATIO, matchHeightConstraintsFirst = true), contentAlignment = Alignment.Center) {
         BoardView(
             session.state,
-            Modifier.fillMaxSize().pointerInput(session) {
+            Modifier.fillMaxSize().semantics { contentDescription = "Board" }.pointerInput(session) {
                 val step = size.width / Board.WIDTH.toFloat()
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -109,7 +114,11 @@ private fun Playfield(session: Session, modifier: Modifier) {
                     var speed = 0f
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
+                        if (!change.pressed) {
+                            // A finger that rested before it lifted has changed its mind: that is no flick.
+                            if (change.uptimeMillis - lastTime > FLICK_PAUSE) speed = 0f
+                            break
+                        }
                         val delta = change.positionChange()
                         x += delta.x
                         y += delta.y
@@ -195,7 +204,12 @@ private fun PressButton(text: String, modifier: Modifier, filled: Boolean = fals
 private fun HoldButton(sign: String, description: String, modifier: Modifier, onStep: () -> Unit) {
     val step by rememberUpdatedState(onStep)
     Box(
-        modifier.key(false).semantics { contentDescription = description }.pointerInput(Unit) {
+        modifier.key(false).semantics {
+            contentDescription = description
+            role = Role.Button
+            // A screen reader does not touch the screen, it asks for one step.
+            onClick { step(); true }
+        }.pointerInput(Unit) {
             coroutineScope {
                 awaitEachGesture {
                     awaitFirstDown().consume()
