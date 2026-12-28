@@ -19,12 +19,7 @@ data class GameState(
     val level: Int get() = lines / LINES_PER_LEVEL + 1
 
     /** Where the piece would land if dropped now. */
-    val ghost: Piece
-        get() {
-            var landing = piece
-            while (board.fits(landing.moved(rows = 1))) landing = landing.moved(rows = 1)
-            return landing
-        }
+    val ghost: Piece get() = piece.copy(row = board.landingRow(piece))
 
     companion object {
         const val LINES_PER_LEVEL = 10
@@ -104,7 +99,10 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
         }
     }
 
-    private fun onGround() = !state.board.fits(state.piece.moved(rows = 1))
+    private fun onGround(): Boolean {
+        val piece = state.piece
+        return !state.board.fits(piece.kind, piece.turn, piece.row + 1, piece.col)
+    }
 
     private fun fall(): Boolean {
         val lower = state.piece.moved(rows = 1)

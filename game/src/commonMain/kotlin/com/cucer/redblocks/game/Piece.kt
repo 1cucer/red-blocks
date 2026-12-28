@@ -16,7 +16,14 @@ enum class Kind(val box: Int, private val spawn: List<Cell>) {
         cells.map { Cell(it.col, box - 1 - it.row) }
     }.take(4).toList()
 
+    /** The same four turns as numbers, one for each line of the box. Bit 0 is the left column. */
+    private val bits: Array<IntArray> = Array(4) { turn ->
+        IntArray(box) { line -> turns[turn].filter { it.row == line }.fold(0) { row, cell -> row or (1 shl cell.col) } }
+    }
+
     fun cells(turn: Int): List<Cell> = turns[turn]
+
+    internal fun rowBits(turn: Int, line: Int): Int = bits[turn][line]
 }
 
 /** A piece on the board. [row] and [col] locate the top left corner of its box. */

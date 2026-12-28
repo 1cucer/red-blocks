@@ -13,3 +13,12 @@ kotlin {
         commonTest.dependencies { implementation(kotlin("test")) }
     }
 }
+
+// Prints how long a frame and a move take. See Benchmark.kt.
+tasks.register<JavaExec>("benchmark") {
+    group = "verification"
+    description = "Measures the speed of the game rules."
+    val test = kotlin.jvm().compilations["test"]
+    classpath(test.output.allOutputs, test.runtimeDependencyFiles)
+    mainClass = "com.cucer.redblocks.game.BenchmarkKt"
+}
