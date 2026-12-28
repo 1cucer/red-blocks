@@ -46,6 +46,8 @@ A row of the board is one number with a bit for each filled column, so "does thi
 
 A trick like this is only worth it if it is right. The tests keep a second board, written in the plainest way, and compare the two for every piece, turn and place while the board fills up.
 
+The touch controls are played too: a simulated finger taps, drags, flicks and changes its mind on the real phone screen, and a screen reader presses the buttons.
+
 The title font is Italiana, under the [SIL Open Font License](licenses/Italiana-OFL.txt).
 
 ## The family

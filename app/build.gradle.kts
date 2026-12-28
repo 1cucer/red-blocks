@@ -36,7 +36,10 @@ kotlin {
             implementation(libs.compose.resources)
         }
         jvmMain.dependencies { implementation(compose.desktop.currentOs) }
-        jvmTest.dependencies { implementation(kotlin("test")) }
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.compose.ui.test)
+        }
     }
 }
 
