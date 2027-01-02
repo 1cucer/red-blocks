@@ -20,6 +20,7 @@ class TouchTest {
     private val piece get() = session.state.piece
     private val firstNext = session.state.next.first()
 
+    /** Shows the phone screen at the size of a common phone, then plays the steps. */
     private fun phone(steps: ComposeUiTest.() -> Unit) = runComposeUiTest {
         setContent { Box(Modifier.size(360.dp, 740.dp)) { TallLayout(session) } }
         steps()
@@ -31,12 +32,14 @@ class TouchTest {
         waitForIdle()
     }
 
+    /** Touch and let go: a quarter turn, and nothing else. */
     @Test fun aTapTurns() = phone {
         finger { down(center); up() }
         assertEquals(1, piece.turn)
         assertEquals(0, piece.row)
     }
 
+    /** The piece follows the finger, and a drag is never taken for a tap. */
     @Test fun aDragMovesOneColumnForEachColumnOfTheFinger() = phone {
         val start = piece.col
         finger { step -> down(center); repeat(6) { moveBy(Offset(-step * .35f, 0f), 50) }; up() }
@@ -44,17 +47,20 @@ class TouchTest {
         assertEquals(0, piece.turn, "a drag is not a tap")
     }
 
+    /** A slow pull lowers the piece row by row. */
     @Test fun aSlowDragDownLowersThePiece() = phone {
         finger { step -> down(center); repeat(6) { moveBy(Offset(0f, step * .55f), 60) }; up() }
         assertEquals(3, piece.row)
         assertEquals(3, session.state.score, "one point for each row")
     }
 
+    /** A quick flick down sends the piece to the floor. */
     @Test fun aFlickDrops() = phone {
         finger { step -> down(center); repeat(3) { moveBy(Offset(0f, step * 2), 10) }; up() }
         assertEquals(firstNext, piece.kind)
     }
 
+    /** A finger that stops before it lifts has changed its mind, so nothing drops. */
     @Test fun aFingerThatStopsBeforeItLiftsDoesNotDrop() = phone {
         val kind = piece.kind
         finger { step -> down(center); repeat(3) { moveBy(Offset(0f, step * 2), 10) }; advanceEventTime(600); up() }
@@ -62,6 +68,7 @@ class TouchTest {
         assertTrue(session.state.board == Board())
     }
 
+    /** The on-screen arrow moves once for a short press and keeps going for a long one. */
     @Test fun theArrowRepeatsWhileItIsHeld() = phone {
         val start = piece.col
         mainClock.autoAdvance = false
@@ -85,6 +92,7 @@ class TouchTest {
         assertEquals(1, piece.turn)
     }
 
+    /** While the game is paused the buttons do nothing. Continue gives them back. */
     @Test fun pauseStopsTheFingerAndContinueGivesItBack() = phone {
         onNodeWithContentDescription("Pause").performClick()
         onNodeWithText("Paused").assertExists()
@@ -96,6 +104,7 @@ class TouchTest {
         onNodeWithText("Paused").assertDoesNotExist()
     }
 
+    /** The "Play again" button really starts a new game. */
     @Test fun afterTheEndANewGameStarts() = phone {
         repeat(60) { session.play { hardDrop() } }
         onNodeWithText("Game over").assertExists()
@@ -104,6 +113,7 @@ class TouchTest {
         onNodeWithText("Game over").assertDoesNotExist()
     }
 
+    /** The only test with a running clock: the piece falls by itself, until the pause. */
     @Test fun timePullsThePieceDownUntilThePause() = runComposeUiTest {
         mainClock.autoAdvance = false
         setContent { App(InMemoryScoreStore(), session) }

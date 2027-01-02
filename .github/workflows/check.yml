@@ -8,7 +8,8 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # Two jobs side by side: the tests answer first, the web build proves the shared code compiles for the browser.
+  # Side by side: the tests answer first, the others prove that the game still builds for the browser, for Android
+  # and for the iPhone.
   build:
     runs-on: ubuntu-latest
     strategy:
@@ -17,10 +18,23 @@ jobs:
         include:
           - { name: Tests, tasks: ":game:jvmTest :app:jvmTest" }
           - { name: Web, tasks: ":app:wasmJsBrowserDistribution" }
+          - { name: Android, tasks: ":androidApp:assembleRelease" }
     name: ${{ matrix.name }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew ${{ matrix.tasks }}
+  # The whole iPhone app, with its Swift shell. Only a Mac can build it. Nothing is signed.
+  ios:
+    runs-on: macos-latest
+    name: iPhone
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: >
+          xcodebuild build -quiet -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
+          -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO

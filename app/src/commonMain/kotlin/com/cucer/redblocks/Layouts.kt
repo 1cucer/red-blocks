@@ -36,6 +36,7 @@ import kotlinx.coroutines.coroutineScope
 import org.jetbrains.compose.resources.Font
 import kotlin.math.abs
 
+/** For computers and tablets: the board in the middle, help on the left, figures on the right. */
 @Composable
 fun WideLayout(session: Session) {
     Row(
@@ -66,6 +67,7 @@ fun WideLayout(session: Session) {
     }
 }
 
+/** For phones: figures on top, the board, and large buttons where the thumbs are. */
 @Composable
 fun TallLayout(session: Session) {
     Column(
@@ -104,6 +106,7 @@ private fun Playfield(session: Session, modifier: Modifier) {
         BoardView(
             session.state,
             Modifier.fillMaxSize().semantics { contentDescription = "Board" }.pointerInput(session) {
+                // One column of the board. The piece follows the finger, column by column.
                 val step = size.width / Board.WIDTH.toFloat()
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -124,6 +127,7 @@ private fun Playfield(session: Session, modifier: Modifier) {
                         y += delta.y
                         speed = delta.y / (change.uptimeMillis - lastTime).coerceAtLeast(1)
                         lastTime = change.uptimeMillis
+                        // Use up the distance in whole columns and keep the rest for the next movement.
                         while (abs(x) >= step) {
                             session.play { if (x > 0) right() else left() }
                             x -= if (x > 0) step else -step
@@ -138,6 +142,7 @@ private fun Playfield(session: Session, modifier: Modifier) {
                         }
                         change.consume()
                     }
+                    // The finger is up. No movement was a tap, a fast end was a flick.
                     if (!moved) session.play { turn() } else if (speed >= step / 12f) session.play { hardDrop() }
                 }
             },
@@ -150,6 +155,7 @@ private fun Playfield(session: Session, modifier: Modifier) {
     }
 }
 
+/** A band over the board with a message and one button: "Paused" or "Game over". */
 @Composable
 private fun Notice(title: String, action: String, onAction: () -> Unit) {
     Column(
@@ -162,6 +168,7 @@ private fun Notice(title: String, action: String, onAction: () -> Unit) {
     }
 }
 
+/** A small heading with something under it, such as the next pieces. */
 @Composable
 private fun Slot(label: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -170,6 +177,7 @@ private fun Slot(label: String, content: @Composable () -> Unit) {
     }
 }
 
+/** A small heading with a number under it, such as the score. */
 @Composable
 private fun Figure(label: String, value: Int, size: TextUnit = 26.sp) {
     Column {
@@ -178,9 +186,11 @@ private fun Figure(label: String, value: Int, size: TextUnit = 26.sp) {
     }
 }
 
+/** Small, quiet text. */
 @Composable
 private fun Label(text: String) = BasicText(text, style = TextStyle(Palette.Muted, 14.sp, lineHeight = 20.sp))
 
+/** Large text in the typeface of the house. */
 @Composable
 private fun Title(text: String, size: TextUnit) = BasicText(
     text, style = TextStyle(Palette.Ink, size, fontFamily = FontFamily(Font(Res.font.italiana)), lineHeight = size * 1.1f),
@@ -188,10 +198,12 @@ private fun Title(text: String, size: TextUnit) = BasicText(
 
 private val shape = RoundedCornerShape(8.dp)
 
+/** The look that all buttons share. The one filled with red is the most important one. */
 private fun Modifier.key(filled: Boolean) = height(56.dp).clip(shape)
     .background(if (filled) Palette.Red else Palette.Floor)
     .border(1.dp, if (filled) Color.Transparent else Palette.Edge, shape)
 
+/** A button that acts once for each press. */
 @Composable
 private fun PressButton(text: String, modifier: Modifier, filled: Boolean = false, onPress: () -> Unit) {
     Box(modifier.key(filled).clickable(role = Role.Button, onClick = onPress), Alignment.Center) {

@@ -3,14 +3,21 @@ package com.cucer.redblocks
 import androidx.compose.ui.graphics.Color
 import com.cucer.redblocks.game.Kind
 
+/** Every colour of the game, in one place. */
 object Palette {
     /** The one red of the house. */
     val Red = Color(0xFFE00000)
+    /** Behind everything. */
     val Ground = Color(0xFF1A110E)
+    /** Buttons that are not the main one. */
     val Floor = Color(0xFF241712)
+    /** The inside of the board. */
     val Door = Color(0xFF2B1C16)
+    /** Outlines and column lines. */
     val Edge = Color(0xFF5A3E33)
+    /** Figures and titles. */
     val Ink = Color(0xFFF6EEE8)
+    /** Small headings and help. */
     val Muted = Color(0xFFCDB9AE)
 
     /** One red, seven strengths. Neighbours differ in lightness, so shape is never the only clue. */

@@ -1,3 +1,4 @@
+// The rules alone. This module depends on nothing but Kotlin itself, and that is on purpose.
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
 }

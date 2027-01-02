@@ -15,12 +15,14 @@ class Board private constructor(
 ) {
     constructor() : this(IntArray(HEIGHT), ByteArray(HEIGHT * WIDTH))
 
+    /** What lies in one cell, or null when it is empty. Written `board[row, col]`. */
     operator fun get(row: Int, col: Int): Kind? {
         require(row in 0 until HEIGHT && col in 0 until WIDTH) { "No cell at row $row, column $col" }
         val stored = kinds[row * WIDTH + col].toInt()
         return if (stored == 0) null else Kind.entries[stored - 1]
     }
 
+    /** True when every block of the piece is on the board and on a free cell. */
     fun fits(piece: Piece): Boolean = fits(piece.kind, piece.turn, piece.row, piece.col)
 
     /** The same question without building a [Piece] first, for the checks that run on every frame. */
@@ -94,6 +96,7 @@ class Board private constructor(
         (0 until WIDTH).joinToString("") { col -> this[row, col]?.name ?: "." }
     }
 
+    /** The size of the board, and a way to write one down in a test. */
     companion object {
         const val WIDTH = 10
         const val VISIBLE = 20

@@ -2,10 +2,13 @@ package com.cucer.redblocks.game
 
 import kotlin.test.*
 
+/** The rules, played through as a player would. Each name says what must be true. */
 class GameTest {
+    /** A game whose first piece is the one a test needs. Tries seeds until it comes up. */
     private fun gameWith(kind: Kind, board: Board = Board()): Game =
         (0L..500L).firstNotNullOf { seed -> Game(seed, board).takeIf { it.state.piece.kind == kind } }
 
+    /** Turning never loses a block or pushes one out of the box. */
     @Test fun everyTurnKeepsFourCellsInsideTheBox() {
         for (kind in Kind.entries) for (turn in 0..3) {
             val cells = kind.cells(turn)
@@ -14,6 +17,7 @@ class GameTest {
         }
     }
 
+    /** The first pieces are all different, because one set of seven holds each kind once. */
     @Test fun piecesComeInSetsOfSeven() {
         val game = Game(seed = 7)
         val seen = mutableListOf(game.state.piece.kind)
@@ -24,6 +28,7 @@ class GameTest {
         assertEquals(5, seen.toSet().size)
     }
 
+    /** The same starting number gives the same game. Without this, no other test could be repeated. */
     @Test fun sameSeedSameGame() {
         val a = Game(seed = 42); val b = Game(seed = 42)
         repeat(8) { a.hardDrop(); b.hardDrop() }
@@ -31,6 +36,7 @@ class GameTest {
         assertEquals(a.state.score, b.state.score)
     }
 
+    /** Pushing twenty times against a wall ends at the wall. */
     @Test fun wallsStopThePiece() {
         val game = Game(seed = 1)
         repeat(20) { game.left() }
@@ -39,6 +45,7 @@ class GameTest {
         assertEquals(Board.WIDTH - 1, game.state.piece.cells.maxOf { it.col })
     }
 
+    /** The long piece can turn beside the wall: it moves inward instead of refusing. */
     @Test fun uprightLongPieceTurnsAwayFromTheWall() {
         val game = gameWith(Kind.I)
         game.softDrop(); game.softDrop()
@@ -49,6 +56,7 @@ class GameTest {
         assertEquals(listOf(0, 1, 2, 3), game.state.piece.cells.map { it.col }.sorted())
     }
 
+    /** Three turns forward and three back end where they began, for every kind. */
     @Test fun turningThereAndBackReturnsToTheSamePlace() {
         for (kind in Kind.entries) {
             val game = gameWith(kind)
@@ -60,6 +68,7 @@ class GameTest {
         }
     }
 
+    /** The best move in the game: four rows with one piece, and the right number of points for it. */
     @Test fun fourRowsAtOnce() {
         val well = Board.parse(List(4) { "TTTTTTTTT." }.joinToString("\n"))
         val game = gameWith(Kind.I, well)
@@ -74,12 +83,14 @@ class GameTest {
         for (col in 0 until Board.WIDTH) assertNull(game.state.board[Board.HEIGHT - 1, col])
     }
 
+    /** What lay above a full row moves down by one. */
     @Test fun rowsAboveAClearedRowMoveDown() {
         val board = Board.parse("S.........\nTTTTTTTTTT").clearFullRows()
         assertEquals(Kind.S, board[Board.HEIGHT - 1, 0])
         assertNull(board[Board.HEIGHT - 2, 0])
     }
 
+    /** Hold swaps once. It works again only after a piece has settled, or nobody would ever have to place one. */
     @Test fun holdWorksOncePerPiece() {
         val game = Game(seed = 3)
         val first = game.state.piece.kind
@@ -93,6 +104,7 @@ class GameTest {
         assertEquals(first, game.state.piece.kind)
     }
 
+    /** One interval is one row, and in the end the piece lies on the floor. */
     @Test fun pieceFallsWithTimeAndSettlesAfterTheDelay() {
         val game = Game(seed = 5)
         val start = game.state.piece.row
@@ -102,6 +114,7 @@ class GameTest {
         assertTrue((0 until Board.WIDTH).any { game.state.board[Board.HEIGHT - 1, it] != null })
     }
 
+    /** Moving left and right on the floor buys time, but not for ever. */
     @Test fun movingOnTheGroundCannotStallForever() {
         val game = gameWith(Kind.T)
         while (game.state.ghost != game.state.piece) game.softDrop()
@@ -112,6 +125,7 @@ class GameTest {
         assertTrue(time < 5_000, "still loose after $time ms")
     }
 
+    /** The same for spinning, for every kind of piece. */
     @Test fun spinningOnTheGroundCannotStallForever() {
         // A turn can lift a piece off the floor. The short fall back must not buy a new delay each time.
         for (kind in Kind.entries) {
@@ -126,6 +140,7 @@ class GameTest {
         }
     }
 
+    /** A piece that slides off a ledge gets its full delay again on the lower floor. */
     @Test fun droppingToALowerRowGivesTheFullDelayAgain() {
         // The piece rests on a ledge, then slides off it: the lower floor is a new landing.
         val game = gameWith(Kind.O, Board.parse("TTTTTT....\nTTTTTT...."))
@@ -140,6 +155,7 @@ class GameTest {
         assertNotEquals(next, game.state.next, "did not settle in time")
     }
 
+    /** Checks the sets of seven over fifty different games. */
     @Test fun everySevenPiecesHoldAllSevenKinds() {
         // Holding is off, so the kinds come out exactly in the order they were drawn.
         for (seed in 0L until 50L) {
@@ -158,6 +174,7 @@ class GameTest {
         }
     }
 
+    /** The outline on the screen tells the truth about where the piece will land. */
     @Test fun theGhostIsWhereTheDropLands() {
         for (seed in 0L until 30L) {
             val game = Game(seed)
@@ -168,6 +185,7 @@ class GameTest {
         }
     }
 
+    /** A row pays its points, and the tenth row brings the next level. */
     @Test fun lineScoresGrowWithTheLevel() {
         // Ten lines, one at a time, reach level 2. The next line is worth twice as much.
         val oneShort = Board.parse("TTTTTT....")
@@ -182,6 +200,7 @@ class GameTest {
         assertEquals(2, GameState(Board(), Piece.spawn(Kind.I), emptyList(), lines = 10).level)
     }
 
+    /** After the end, no button changes anything. */
     @Test fun nothingMovesAfterTheEnd() {
         val game = Game(seed = 11)
         repeat(60) { game.hardDrop() }
@@ -191,6 +210,7 @@ class GameTest {
         assertEquals(end, game.state)
     }
 
+    /** During a pause, neither time nor buttons move the piece. */
     @Test fun pauseStopsEverything() {
         val game = Game(seed = 9)
         game.togglePause()
@@ -201,12 +221,14 @@ class GameTest {
         assertEquals(Phase.Playing, game.state.phase)
     }
 
+    /** Dropping pieces in one place without clearing rows ends the game. */
     @Test fun stackingToTheTopEndsTheGame() {
         val game = Game(seed = 11)
         repeat(60) { game.hardDrop() }
         assertEquals(Phase.Over, game.state.phase)
     }
 
+    /** A higher level is never slower, and never stands still. */
     @Test fun speedNeverDropsWithLevel() {
         val speeds = (1..30).map(Game::fallInterval)
         assertEquals(speeds.sortedDescending(), speeds)
