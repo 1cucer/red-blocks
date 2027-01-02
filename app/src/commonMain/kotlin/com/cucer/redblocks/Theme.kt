@@ -4,7 +4,8 @@ import androidx.compose.ui.graphics.Color
 import com.cucer.redblocks.game.Kind
 
 object Palette {
-    val Red = Color(0xFFE71419)
+    /** The one red of the house. */
+    val Red = Color(0xFFE00000)
     val Ground = Color(0xFF1A110E)
     val Floor = Color(0xFF241712)
     val Door = Color(0xFF2B1C16)
@@ -18,8 +19,8 @@ object Palette {
         Kind.O -> Color(0xFFFFAFA2)
         Kind.T -> Red
         Kind.S -> Color(0xFFFF7468)
-        Kind.Z -> Color(0xFFB00D14)
-        Kind.J -> Color(0xFF8A1A1C)
+        Kind.Z -> Color(0xFFA80000)
+        Kind.J -> Color(0xFF7C0000)
         Kind.L -> Color(0xFFFF4A42)
     }
 }

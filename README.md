@@ -1,6 +1,6 @@
 # Red Blocks
 
-[![Check](https://github.com/1cucer/red-blocks/actions/workflows/check.yml/badge.svg)](https://github.com/1cucer/red-blocks/actions/workflows/check.yml)
+[![Check](https://github.com/houseofcucer/red-blocks/actions/workflows/check.yml/badge.svg)](https://github.com/houseofcucer/red-blocks/actions/workflows/check.yml)
 
 A falling blocks game in one colour. The sun behind the board climbs as you clear lines, and a new day starts with every level.
 
@@ -52,4 +52,4 @@ The title font is Italiana, under the [SIL Open Font License](licenses/Italiana-
 
 ## The family
 
-Red Blocks comes from the house of [CUCER](https://github.com/1cucer), like [Cucer Bank](https://github.com/1cucer/cucer-bank), a demo that shows what a payment does to your next months ([download](https://github.com/1cucer/cucer-bank/releases/latest)), and [Cucer Intelligence](https://github.com/1cucer/cucer-intelligence).
+Red Blocks comes from the house of [CUCER](https://github.com/thecucer), like [Cucer Bank](https://github.com/thecucer/cucer-bank), a demo that shows what a payment does to your next months ([download](https://github.com/thecucer/cucer-bank/releases/latest)), and [Cucer Intelligence](https://github.com/thecucer/cucer-intelligence).
