@@ -24,8 +24,13 @@ import com.cucer.redblocks.game.Kind
 /** Height of the doorway around the board, as a share of its width: 20 rows plus the arch. */
 const val DOOR_RATIO = 2.32f
 
+/**
+ * The board as the player sees it: the doorway, the sun behind it, the settled blocks and the falling piece. Only
+ * this view knows colours and pixels. What happened in the game comes in through [state].
+ */
 @Composable
 fun BoardView(state: GameState, modifier: Modifier = Modifier) {
+    // Completed rows light up and fade. 1 is full light, 0 is none.
     val flash = remember { Animatable(0f) }
     LaunchedEffect(state.lines) {
         if (state.lines > 0) {
@@ -45,7 +50,9 @@ fun BoardView(state: GameState, modifier: Modifier = Modifier) {
     })
 }
 
+/** Paints one picture, from back to front: door, sun, column lines, landing place, blocks, piece, flash. */
 private fun DrawScope.drawBoard(state: GameState, door: Path, sun: Float, flash: Float) {
+    // Everything is measured in cells, so the picture is right at every size of screen.
     val cell = size.width / Board.WIDTH
     val top = size.height - cell * Board.VISIBLE
     val shape = state.piece.kind
@@ -79,6 +86,7 @@ private fun DrawScope.drawBoard(state: GameState, door: Path, sun: Float, flash:
 fun PieceView(kind: Kind?, modifier: Modifier = Modifier, dimmed: Boolean = false) {
     Canvas(modifier) {
         if (kind == null) return@Canvas
+        // A piece does not fill its box. Measure what is really there, then centre that.
         val cells = kind.cells(0)
         val rows = cells.maxOf { it.row } + 1
         val firstRow = cells.minOf { it.row }
@@ -91,6 +99,7 @@ fun PieceView(kind: Kind?, modifier: Modifier = Modifier, dimmed: Boolean = fals
     }
 }
 
+/** The outline of the board: a door with an arch on top. */
 private fun doorway(size: Size) = Path().apply {
     // An arch flatter than a half circle, so the top corners of the board stay visible.
     val rise = size.height - size.width / Board.WIDTH * Board.VISIBLE
@@ -101,9 +110,11 @@ private fun doorway(size: Size) = Path().apply {
     close()
 }
 
+/** One block at its place on the board. The hidden rows are above the picture, so they are subtracted. */
 private fun DrawScope.block(row: Int, col: Int, cell: Float, top: Float, color: Color) =
     square(Offset(col * cell, top + (row - Board.HIDDEN) * cell), cell, color)
 
+/** One block with a light upper edge and a dark lower edge, which makes a flat square look solid. */
 private fun DrawScope.square(at: Offset, cell: Float, color: Color) {
     val gap = cell * .04f
     val side = cell - 2 * gap
@@ -117,6 +128,7 @@ private fun DrawScope.square(at: Offset, cell: Float, color: Color) {
     )
 }
 
+/** An outline where the piece would land, so the player can aim. */
 private fun DrawScope.ghost(row: Int, col: Int, cell: Float, top: Float, color: Color) {
     val inset = cell * .1f
     drawRoundRect(

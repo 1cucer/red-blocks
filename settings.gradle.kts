@@ -15,4 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
+// Rules, shared screens, Android shell. The iOS shell is an Xcode project in iosApp.
 include(":game", ":app", ":androidApp")

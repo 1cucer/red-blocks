@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 
 /** Draws the real screens without a window and leaves the pictures in build/screenshots. */
 class ScreenshotTest {
+    /** A game in the middle, so the pictures show more than an empty board. */
     private val stack = Board.parse(
         """
         .......T..
@@ -24,6 +25,7 @@ class ScreenshotTest {
         """,
     )
 
+    /** Draws one screen at the given size and saves it. An almost empty file means that nothing was drawn. */
     private fun shoot(name: String, width: Int, height: Int, density: Float, setup: Session.() -> Unit = {}) {
         val session = Session { Game(seed = 21, board = stack) }.apply(setup)
         val scene = ImageComposeScene(width, height, Density(density)) { App(session = session) }
@@ -55,6 +57,7 @@ class ScreenshotTest {
         }
     }
 
+    /** The three pictures. The first two are shown in the README. */
     @Test fun desktop() = shoot("desktop", 1920, 1640, 2f) { play { hold() }; play { left() } }
     @Test fun phone() = shoot("phone", 1170, 2532, 3f)
     @Test fun paused() = shoot("paused", 1170, 2532, 3f) { play { togglePause() } }

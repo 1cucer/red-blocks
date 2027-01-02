@@ -13,12 +13,17 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.cucer.redblocks.game.Phase
 
+/**
+ * The whole app: it runs the clock, listens to the keyboard and picks the layout that fits the window. Tests pass
+ * their own [session], so they can play a game that is known in advance.
+ */
 @Composable
 fun App(scores: ScoreStore = rememberScoreStore(), session: Session = remember(scores) { Session(scores) }) {
     val keyboard = remember(session) { Keyboard(session) }
     val focus = remember { FocusRequester() }
     val window = LocalWindowInfo.current
 
+    // The clock of the game. Once for each frame of the screen, it tells the rules how much time has passed.
     LaunchedEffect(session) {
         var last = withFrameMillis { it }
         while (true) {
@@ -31,6 +36,7 @@ fun App(scores: ScoreStore = rememberScoreStore(), session: Session = remember(s
     }
     // The button of a closed notice takes the keyboard focus away with it.
     LaunchedEffect(session.state.phase) { focus.requestFocus() }
+    // A player who switches to another window comes back to a paused game, not to a lost one.
     LaunchedEffect(window, session) {
         var wasFocused = false
         snapshotFlow { window.isWindowFocused }.collect { focused ->
@@ -48,6 +54,7 @@ fun App(scores: ScoreStore = rememberScoreStore(), session: Session = remember(s
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center,
     ) {
+        // Room on both sides of the board: figures left and right. Otherwise: figures above, buttons below.
         if (maxWidth > 640.dp && maxWidth > maxHeight * .8f) WideLayout(session) else TallLayout(session)
     }
 }

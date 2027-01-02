@@ -36,6 +36,8 @@ One Kotlin codebase, built with Compose Multiplatform for Android, iOS, desktop 
 - `app` holds the shared screens, the keyboard and the best score, which stays on the device.
 - `androidApp` and `iosApp` are thin shells that open the shared screen.
 
+New to code, leading a team or preparing an interview? [The briefing](docs/BRIEFING.md) explains the project in plain words: what it does, what was decided and why, and what is still missing. How each part works, first very simply and then for seniors: [the architecture](docs/ARCHITECTURE.md).
+
 ## Fast, and checked
 
 A row of the board is one number with a bit for each filled column, so "does this piece fit?" compares a few numbers and allocates nothing.

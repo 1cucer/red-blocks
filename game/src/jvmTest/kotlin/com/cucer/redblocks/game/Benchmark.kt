@@ -23,8 +23,10 @@ fun main() {
     }
 }
 
+/** Moves in one measured game. */
 private const val MOVES = 1_500
 
+/** Plays without a plan, but always the same way for the same [seed], so two versions of the code do equal work. */
 private fun playRandomly(seed: Long): GameState {
     val hand = Random(seed)
     var game = Game(seed)

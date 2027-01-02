@@ -2,8 +2,13 @@ package com.cucer.redblocks.game
 
 import kotlin.random.Random
 
+/** A game is running, resting or finished. */
 enum class Phase { Playing, Paused, Over }
 
+/**
+ * Everything the screen needs to draw one moment of the game. It never changes: each move makes a new one. So the
+ * screen can never show half a move.
+ */
 data class GameState(
     val board: Board,
     val piece: Piece,
@@ -16,12 +21,14 @@ data class GameState(
     val cleared: List<Int> = emptyList(),
     val phase: Phase = Phase.Playing,
 ) {
+    /** Every ten rows make a level, and every level is faster. */
     val level: Int get() = lines / LINES_PER_LEVEL + 1
 
     /** Where the piece would land if dropped now. */
     val ghost: Piece get() = piece.copy(row = board.landingRow(piece))
 
     companion object {
+        /** Rows to clear before the next level. */
         const val LINES_PER_LEVEL = 10
     }
 }
@@ -32,26 +39,34 @@ data class GameState(
  */
 class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
     private val random = Random(seed)
+    /** The pieces still to come. */
     private val queue = ArrayDeque<Kind>()
+    /** Milliseconds since the piece last fell a row. */
     private var fallTime = 0L
+    /** Milliseconds the piece has been resting on something. */
     private var groundTime = 0L
+    /** How often this piece has bought more time by moving on the ground. */
     private var groundMoves = 0
 
     /** The lowest row the piece has reached. Only a new low earns a fresh delay. */
     private var lowestRow = 0
 
+    /** The moment to draw. Anyone may read it, only the rules can change it. */
     var state: GameState = GameState(board, Piece.spawn(draw()), upcoming())
         private set
 
-    fun left() = move { it.moved(cols = -1) }
-    fun right() = move { it.moved(cols = 1) }
+    /** One column to the left, if there is room. */
+    fun left() = moveTo(state.piece.moved(cols = -1))
+    /** One column to the right, if there is room. */
+    fun right() = moveTo(state.piece.moved(cols = 1))
 
+    /** A quarter turn. If the turned piece does not fit, nearby places are tried before the turn is refused. */
     fun turn(clockwise: Boolean = true) {
         val from = state.piece
-        val turned = from.copy(turn = (from.turn + if (clockwise) 1 else 3) % 4)
+        val turn = (from.turn + if (clockwise) 1 else 3) % 4
         val kick = Kicks.of(from.kind, from.turn, clockwise)
-            .firstOrNull { state.board.fits(turned.moved(it.row, it.col)) } ?: return
-        move { turned.moved(kick.row, kick.col) }
+            .firstOrNull { state.board.fits(from.kind, turn, from.row + it.row, from.col + it.col) } ?: return
+        moveTo(Piece(from.kind, from.row + kick.row, from.col + kick.col, turn))
     }
 
     /** One row down at the player's request. Worth a point. */
@@ -78,6 +93,7 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
         enter(incoming)
     }
 
+    /** Pauses, or goes on. A finished game stays finished. */
     fun togglePause() {
         state = when (state.phase) {
             Phase.Playing -> state.copy(phase = Phase.Paused)
@@ -86,6 +102,7 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
         }
     }
 
+    /** Lets time pass. A loose piece falls, and a resting piece settles when its delay is over. */
     fun tick(millis: Long) {
         if (state.phase != Phase.Playing) return
         if (onGround()) {
@@ -102,11 +119,13 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
         }
     }
 
+    /** True when something is right under the piece. */
     private fun onGround(): Boolean {
         val piece = state.piece
         return !state.board.fits(piece.kind, piece.turn, piece.row + 1, piece.col)
     }
 
+    /** One row down. Says whether there was room. */
     private fun fall(): Boolean {
         val lower = state.piece.moved(rows = 1)
         if (!state.board.fits(lower)) return false
@@ -120,18 +139,21 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
         return true
     }
 
-    private fun move(change: (Piece) -> Piece) {
-        if (state.phase != Phase.Playing) return
-        val moved = change(state.piece)
-        if (!state.board.fits(moved)) return
+    /** Puts the piece in a new place, if the game is running and the place is free. */
+    private fun moveTo(place: Piece) {
+        if (state.phase != Phase.Playing || !state.board.fits(place)) return
         // Moving on the ground buys time, but not forever.
         if (onGround() && groundMoves < MAX_GROUND_MOVES) {
             groundMoves++
             groundTime = 0
         }
-        state = state.copy(piece = moved)
+        state = state.copy(piece = place)
     }
 
+    /**
+     * The piece becomes part of the board. Full rows leave, the score grows, and the next piece comes, or the game
+     * ends because the piece never reached the visible board.
+     */
     private fun settle() {
         val now = state
         val placed = now.board.place(now.piece)
@@ -150,6 +172,7 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
         }
     }
 
+    /** Brings a piece in at the top. If there is no room for it, the game is over. */
     private fun enter(kind: Kind) {
         fallTime = 0
         groundTime = 0
@@ -166,19 +189,25 @@ class Game(seed: Long = Random.nextLong(), board: Board = Board()) {
         return queue.removeFirst()
     }
 
+    /** The next pieces, as the player sees them. */
     private fun upcoming(): List<Kind> {
         refill()
         return queue.take(PREVIEW)
     }
 
+    /** Keeps enough pieces in the queue to fill the preview after one is taken. */
     private fun refill() {
         while (queue.size <= PREVIEW) queue += Kind.entries.shuffled(random)
     }
 
     companion object {
+        /** How many coming pieces the player sees. */
         const val PREVIEW = 3
+        /** Milliseconds a resting piece can still be moved before it settles. */
         const val LOCK_DELAY = 500L
+        /** After this many moves on the ground, moving no longer buys time. */
         const val MAX_GROUND_MOVES = 15
+        /** Points for 0, 1, 2, 3 and 4 rows at once, multiplied by the level. Four together pay best. */
         private val LINE_SCORES = listOf(0, 100, 300, 500, 800)
 
         /** Milliseconds a piece takes to fall one row. */
